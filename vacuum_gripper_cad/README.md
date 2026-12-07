@@ -17,8 +17,23 @@ vacuum_gripper_cad/
 │   ├── flapper_door.py            # 03_Purge_Flapper_Door (PETG/ABS)
 │   ├── handles.py                 # 04_Operator_Handle_LH & 04_Operator_Handle_RH (PETG/ABS)
 │   └── end_cap.py                 # 05_Tube_End_Cap x2 (TPU 95A)
-├── build_all.py                   # Builds & exports all STL + STEP files
+├── build_all.py                   # Builds & exports all STL + STEP files (CadQuery)
 ├── verify_and_render.py           # Full build + automated interference/mass checks + 4-view PNG render
+├── inventor_gen/                  # Native Autodesk Inventor 2026 COM API scripts (pywin32)
+│   ├── inv_helpers.py             # Inventor COM helpers (WorkPlanes, UserParameters fx, Sketches, Features)
+│   ├── build_inventor_parts.py    # Generates 9 native parametric .ipt files with full feature trees
+│   └── build_inventor_asm.py      # Assembles 00_Full_Gripper_Assembly.iam + native AnalyzeInterference()
+├── inventor/                      # Native Autodesk Inventor 2026 CAD files (.ipt & .iam)
+│   ├── 00_Full_Gripper_Assembly.iam
+│   ├── 01_Center_Manifold_Body.ipt
+│   ├── 02_TPU_Docking_Sleeve.ipt
+│   ├── 03_Purge_Flapper_Door.ipt
+│   ├── 04_Operator_Handle_LH.ipt
+│   ├── 04_Operator_Handle_RH.ipt
+│   ├── 05_Tube_End_Cap.ipt
+│   ├── Ref_Aluminum_Square_Tube_6061.ipt
+│   ├── Ref_Suction_Cup_5427A642.ipt
+│   └── Ref_ETENWOLF_AIR3_Pump.ipt
 └── output/
     ├── 00_Full_Gripper_Assembly.step
     ├── 01_Center_Manifold_Body.{stl,step}
