@@ -44,10 +44,13 @@ def build_aluminum_tube() -> cq.Workplane:
     )
     tube = tube.cut(top_slot_cut)
 
-    # Two M4 tapped mounting holes on top face at X = 609.6 ± 25.0 mm
+    # Two M4 tapped mounting holes on top face for Center Pump Manifold (X = 609.6 ± 25.0 mm)
+    # Plus two M4 tapped mounting holes for the Separated Seesaw Purge Valve Base (X = 702 - 18.5 & 702 + 26.5 mm)
     m4_pts = [
         (cfg.X_CENTER - cfg.MANIFOLD_MOUNT_OFFSET_X, 0.0),
         (cfg.X_CENTER + cfg.MANIFOLD_MOUNT_OFFSET_X, 0.0),
+        (cfg.PURGE_VALVE_X + cfg.PURGE_MOUNT_X_LOCAL, 0.0),
+        (cfg.PURGE_VALVE_X + cfg.PURGE_MOUNT_X_RIGHT, 0.0),
     ]
     top_m4_cuts = (
         cq.Workplane("XY")
@@ -57,6 +60,19 @@ def build_aluminum_tube() -> cq.Workplane:
         .extrude(-(cfg.TUBE_WALL + 2.0))
     )
     tube = tube.cut(top_m4_cuts)
+
+    # Separated Top Purge/Bleed Port at X = PURGE_VALVE_X (702.0 mm, right beside RH Handle!)
+    # 22.0 x 19.0 mm rounded opening directly into the aluminum plenum tube
+    purge_port_cut = (
+        cq.Workplane("XY")
+        .workplane(offset=cfg.TUBE_HALF + 1.0)
+        .center(cfg.PURGE_VALVE_X, 0.0)
+        .rect(cfg.PURGE_TUBE_PORT_X, cfg.PURGE_TUBE_PORT_Y)
+        .extrude(-(cfg.TUBE_WALL + 2.0))
+        .edges("|Z")
+        .fillet(4.0)
+    )
+    tube = tube.cut(purge_port_cut)
 
     # Bottom face: 12 tapped ports along centerline (G1/8 or M5 per CUP_THREAD)
     port_dia = cfg.CUP_THREAD_SPECS[cfg.CUP_THREAD]["tap_dia"]

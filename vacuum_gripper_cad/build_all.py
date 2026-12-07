@@ -1,16 +1,7 @@
 """
-Master Build & Export Script for the M10 Half-Cut 12-Cell Solar PV Manual Vacuum Gripper Bar.
+Master Build & Export Script (Rev 2.0 — Separated Pump Mount + Seesaw Push-to-Open Purge Valve).
 
-Generates:
-  - Individual 3D-printable parts (oriented flat on optimal print bed face for .stl, and clean .step):
-      output/01_Center_Manifold_Body.{stl,step}
-      output/02_TPU_Docking_Sleeve.{stl,step}
-      output/03_Purge_Flapper_Door.{stl,step}
-      output/04_Operator_Handle_LH.{stl,step}
-      output/04_Operator_Handle_RH.{stl,step}
-      output/05_Tube_End_Cap.{stl,step}
-  - Complete color-coded CAD verification assembly:
-      output/00_Full_Gripper_Assembly.step
+Exports individual print-bed-oriented STL & STEP files + Full Assembly STEP in ./output/.
 """
 
 import time
@@ -18,33 +9,28 @@ import cadquery as cq
 
 import config as cfg
 import hardware
-from parts import manifold, docking_sleeve, flapper_door, handles, end_cap
+from parts import manifold, docking_sleeve, seesaw_valve, handles, end_cap
 
 
 def build_all_components():
-    """Builds all reference hardware and printed parts in both assembly and print-bed coordinates."""
     t0 = time.perf_counter()
-    print("=" * 78)
-    print(" Building Manual Vacuum Gripper Bar (M10 Half-Cut 12-Cell Solar PV String)")
-    print(f" Tube: {cfg.TUBE_OD}x{cfg.TUBE_OD}x{cfg.TUBE_LENGTH} mm (wall {cfg.TUBE_WALL} mm)")
-    print(f" Cups: {cfg.CUP_COUNT}x McMaster {cfg.CUP_MCMASTER_PN} @ {cfg.CUP_PITCH} mm pitch "
-          f"(X = {cfg.CUP_X_POSITIONS[0]:.2f}..{cfg.CUP_X_POSITIONS[-1]:.2f} mm, {cfg.CUP_THREAD})")
-    print(f" Pump: ETENWOLF AIR 3 {cfg.PUMP_BODY} mm (Nozzle OD={cfg.PUMP_NOZZLE_OD} mm, L={cfg.PUMP_NOZZLE_LEN} mm)")
-    print("=" * 78)
+    print("=" * 80)
+    print(" Building Manual Vacuum Gripper Bar — Rev 2.0 (Separated Pump + Seesaw Valve)")
+    print(f" Tube: {cfg.TUBE_OD}x{cfg.TUBE_OD}x{cfg.TUBE_LENGTH} mm | 12x Cups ({cfg.CUP_MCMASTER_PN}) @ {cfg.CUP_PITCH} mm")
+    print(f" Pump Mount: X = {cfg.X_CENTER:.1f} mm (Low-profile Z = {cfg.PUMP_BASE_Z:.1f} mm)")
+    print(f" Seesaw Purge Valve: X = {cfg.PURGE_VALVE_X:.1f} mm (22x22 mm = 484 mm², beside RH Handle)")
+    print("=" * 80)
 
-    # 1. Reference Hardware (in global assembly coordinates)
-    print("[1/7] Building reference aluminum square tube...")
+    print("[1/8] Building reference aluminum tube (dual top ports: Pump Slot + Purge Port)...")
     hw_tube = hardware.build_aluminum_tube()
 
-    print("[2/7] Building 12x suction cup array...")
+    print("[2/8] Building 12x suction cup array...")
     hw_cups = hardware.build_suction_cup_array()
 
-    print("[3/7] Building ETENWOLF AIR 3 pump dummy...")
-    hw_pump_local = hardware.build_pump_dummy()
-    hw_pump_asm = hw_pump_local.translate((cfg.X_CENTER, 0.0, cfg.PUMP_BASE_Z))
+    print("[3/8] Building ETENWOLF AIR 3 pump dummy...")
+    hw_pump_asm = hardware.build_pump_dummy().translate((cfg.X_CENTER, 0.0, cfg.PUMP_BASE_Z))
 
-    # 2. Printable Parts (local -> assembly & print-bed oriented)
-    print("[4/7] Building 01_Center_Manifold_Body & 02_TPU_Docking_Sleeve...")
+    print("[4/8] Building 01_Center_Manifold_Body (Simplified Pump Mount) & 02_TPU_Docking_Sleeve...")
     p01_local = manifold.build_center_manifold()
     p01_asm = p01_local.translate((cfg.X_CENTER, 0.0, 0.0))
     p01_print = manifold.orient_for_print(p01_local)
@@ -53,12 +39,17 @@ def build_all_components():
     p02_asm = p02_local.translate((cfg.X_CENTER, 0.0, 0.0))
     p02_print = docking_sleeve.orient_for_print(p02_local)
 
-    print("[5/7] Building 03_Purge_Flapper_Door...")
-    p03_local = flapper_door.build_purge_flapper_door()
-    p03_asm = p03_local.translate((cfg.X_CENTER, 0.0, 0.0))
-    p03_print = flapper_door.orient_for_print(p03_local)
+    print("[5/8] Building 03A_Seesaw_Valve_Base (Separated Purge Base at X = 702.0 mm)...")
+    p03a_local = seesaw_valve.build_seesaw_valve_base()
+    p03a_asm = p03a_local.translate((cfg.PURGE_VALVE_X, 0.0, 0.0))
+    p03a_print = seesaw_valve.orient_base_for_print(p03a_local)
 
-    print("[6/7] Building 04_Operator_Handle_LH & 04_Operator_Handle_RH...")
+    print("[6/8] Building 03B_Seesaw_Purge_Lever (Push-Down Thumb Rocker)...")
+    p03b_local = seesaw_valve.build_seesaw_purge_lever()
+    p03b_asm = p03b_local.translate((cfg.PURGE_VALVE_X, 0.0, 0.0))
+    p03b_print = seesaw_valve.orient_lever_for_print(p03b_local)
+
+    print("[7/8] Building 04_Operator_Handle_LH & 04_Operator_Handle_RH...")
     p04_lh_local = handles.build_handle_lh()
     p04_lh_asm = p04_lh_local.translate((cfg.HANDLE_LH_X, 0.0, 0.0))
     p04_lh_print = handles.orient_for_print(p04_lh_local)
@@ -67,25 +58,20 @@ def build_all_components():
     p04_rh_asm = p04_rh_local.translate((cfg.HANDLE_RH_X, 0.0, 0.0))
     p04_rh_print = handles.orient_for_print(p04_rh_local)
 
-    print("[7/7] Building 05_Tube_End_Cap (x2)...")
+    print("[8/8] Building 05_Tube_End_Cap (x2)...")
     p05_print = end_cap.orient_for_print(end_cap.build_tube_end_cap())
-    # Position Left End Cap (X = 0 end: flange X = -4..0, plug X = 0..+18)
-    # Native cap has flange Z = 0..4, plug Z = 4..22 -> rotate +90° about Y maps +Z -> +X!
     p05_left_asm = (
         p05_print
         .rotate((0, 0, 0), (0, 1, 0), 90.0)
         .translate((-cfg.END_CAP_FLANGE_THK, 0.0, 0.0))
     )
-    # Position Right End Cap (X = 1219.2 end: flange X = 1219.2..1223.2, plug X = 1201.2..1219.2)
-    # Rotate -90° about Y maps +Z -> -X!
     p05_right_asm = (
         p05_print
         .rotate((0, 0, 0), (0, 1, 0), -90.0)
         .translate((cfg.TUBE_LENGTH + cfg.END_CAP_FLANGE_THK, 0.0, 0.0))
     )
 
-    dt = time.perf_counter() - t0
-    print(f"All solids generated in {dt:.2f} s.\n")
+    print(f"All solids generated in {time.perf_counter() - t0:.2f} s.\n")
 
     return {
         "hardware": {
@@ -113,13 +99,22 @@ def build_all_components():
                 "color": cq.Color(0.95, 0.45, 0.10, 1.0),
             },
             {
-                "name": "03_Purge_Flapper_Door",
+                "name": "03A_Seesaw_Valve_Base",
                 "material": "PETG/ABS",
                 "density": cfg.DENSITY_PETG,
                 "qty": 1,
-                "print_wp": p03_print,
-                "asm_wps": [("03_Purge_Flapper_Door", p03_asm)],
-                "color": cq.Color(0.85, 0.18, 0.18, 1.0),
+                "print_wp": p03a_print,
+                "asm_wps": [("03A_Seesaw_Valve_Base", p03a_asm)],
+                "color": cq.Color(0.10, 0.68, 0.78, 1.0),
+            },
+            {
+                "name": "03B_Seesaw_Purge_Lever",
+                "material": "PETG/ABS",
+                "density": cfg.DENSITY_PETG,
+                "qty": 1,
+                "print_wp": p03b_print,
+                "asm_wps": [("03B_Seesaw_Purge_Lever", p03b_asm)],
+                "color": cq.Color(0.88, 0.18, 0.18, 1.0),
             },
             {
                 "name": "04_Operator_Handle_LH",
@@ -156,10 +151,14 @@ def build_all_components():
 
 
 def export_all(data: dict):
-    """Exports individual print-oriented STL & STEP files plus the full assembly STEP."""
     cfg.OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    print("Exporting individual 3D-printable STL & STEP files...")
+    # Remove superseded Rev 1 flapper files if present
+    for old_name in ("03_Purge_Flapper_Door.stl", "03_Purge_Flapper_Door.step"):
+        old_p = cfg.OUTPUT_DIR / old_name
+        if old_p.exists():
+            old_p.unlink()
 
+    print("Exporting individual 3D-printable STL & STEP files...")
     for part in data["printed"]:
         name = part["name"]
         wp = part["print_wp"]
@@ -169,24 +168,11 @@ def export_all(data: dict):
         cq.exporters.export(wp, str(step_path))
         print(f"  -> {stl_path.name}  &  {step_path.name}")
 
-    # Build full color-coded CAD Assembly STEP
     print("Exporting 00_Full_Gripper_Assembly.step...")
-    assy = cq.Assembly(name="M10_Solar_Vacuum_Gripper_Assembly")
-    assy.add(
-        data["hardware"]["Aluminum_Tube"],
-        name="Ref_Aluminum_Square_Tube_6061",
-        color=cq.Color(0.76, 0.78, 0.80, 1.0),
-    )
-    assy.add(
-        data["hardware"]["Suction_Cups_12x"],
-        name=f"Ref_Suction_Cups_12x_{cfg.CUP_MCMASTER_PN}",
-        color=cq.Color(0.22, 0.22, 0.25, 1.0),
-    )
-    assy.add(
-        data["hardware"]["ETENWOLF_AIR3_Pump"],
-        name="Ref_ETENWOLF_AIR3_Pump",
-        color=cq.Color(0.32, 0.34, 0.38, 1.0),
-    )
+    assy = cq.Assembly(name="M10_Solar_Vacuum_Gripper_Assembly_Rev2")
+    assy.add(data["hardware"]["Aluminum_Tube"], name="Ref_Aluminum_Square_Tube_6061", color=cq.Color(0.76, 0.78, 0.80, 1.0))
+    assy.add(data["hardware"]["Suction_Cups_12x"], name=f"Ref_Suction_Cups_12x_{cfg.CUP_MCMASTER_PN}", color=cq.Color(0.22, 0.22, 0.25, 1.0))
+    assy.add(data["hardware"]["ETENWOLF_AIR3_Pump"], name="Ref_ETENWOLF_AIR3_Pump", color=cq.Color(0.32, 0.34, 0.38, 1.0))
 
     for part in data["printed"]:
         for inst_name, wp_asm in part["asm_wps"]:

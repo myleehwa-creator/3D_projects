@@ -1,6 +1,21 @@
-# M10 Half-Cut 12-Cell Solar PV String — Manual Vacuum Gripper Bar (Parametric CadQuery CAD)
+# M10 Half-Cut 12-Cell Solar PV String — Manual Vacuum Gripper Bar (Rev 2.0)
 
-Parametric 3D CAD project built with Python + CadQuery for a lightweight (~192 g printed parts) manual vacuum gripper bar designed to lift and place M10 Half-Cut 12-cell solar PV strings (~150 g) using an **ETENWOLF AIR 3** blower running continuously ON with a fast-acting **484 mm² thumb-actuated vacuum purge flapper**.
+Parametric 3D CAD project available in **both Native Autodesk Inventor 2026 (`.ipt`/`.iam` with live `fx` UserParameters & full feature history)** and **Python CadQuery (`.stl`/`.step`)** for a lightweight (~183.8 g printed parts) manual vacuum gripper bar handling M10 Half-Cut 12-cell solar PV strings (~150 g) with a 4.5 kPa blower running continuously ON.
+
+---
+
+## Rev 2.0 Architecture — Separated Pump Mount + Seesaw Push-to-Open Purge Valve
+
+1. **Dedicated Low-Profile Center Pump Mount (`X = 609.6 mm`)**:
+   - `01_Center_Manifold_Body` (24.8 g): Compact `72 mm` saddle, `2.0 mm` EPDM gasket pocket, M4 counterbored flanges, low-profile `Z = 44 mm` docking neck (28 mm lower CG!), and a `Ø1.8 mm` rear motor-cooling bleed pinhole tuned for lightweight 4.5 kPa blowers.
+   - `02_TPU_Docking_Sleeve` (3.5 g, TPU 95A): 3 circumferential airtight crush ribs (`0.35 mm` radial interference) for tool-less vertical pump plug-in & hot-swap.
+2. **Separated Seesaw Push-to-Open Purge Valve (`X = 702.0 mm`, right beside RH Handle)**:
+   - `03A_Seesaw_Valve_Base` (14.0 g): Dedicated `22 × 22 mm` (`484 mm²`) top purge port with `1.5 mm` raised sealing lip, bottom EPDM gasket pocket, twin M3 fulcrum clevis ears (`X_local = +19.5 mm`), and stepped right spring deck (`Z = 16.5 mm`) with `Ø8.5 mm` compression spring pocket.
+   - `03B_Seesaw_Purge_Lever` (6.4 g): Inline `Y = 0` seesaw rocker (zero hinge twist torque!) with `25 × 25 × 2.0 mm` bottom foam pad recess and a wide right thumb-press paddle right next to the RH grip. Press **DOWN (`-Z`)** with your right thumb → rocks `>22°` around the M3 fulcrum → pops the foam sealing pad straight **UP (`+Z`)** to drop vacuum below `0.1 kPa` in `<0.1 s`. Release thumb → compression spring snaps closed.
+3. **Sleek Symmetric Operator Handles (`X = 609.6 ± 150.0 mm`)**:
+   - `04_Operator_Handle_LH` & `04_Operator_Handle_RH` (63.1 g ea): Contoured `Ø28 mm × 110 mm` ergonomic grips with outward-offset M4 split-clamp pinch jaws clearing adjacent Ø20 mm suction cups (#5 & #8) by `>2.7 mm`.
+4. **Airtight Tube End Caps (×2)**:
+   - `05_Tube_End_Cap` (4.5 g ea, TPU 95A): `25.4 × 25.4 × 4.0 mm` flush outer flange, `2.0 mm` tip lead-in chamfer, two `0.4 mm` perimeter sealing ribs.
 
 ---
 
@@ -8,66 +23,34 @@ Parametric 3D CAD project built with Python + CadQuery for a lightweight (~192 g
 
 ```
 vacuum_gripper_cad/
-├── .venv/                         # Local Python 3.13 venv with cadquery, matplotlib, numpy
-├── config.py                      # Top-level parametric dimensions & fit tolerances
-├── hardware.py                    # Reference aluminum tube, 12x cups (5427A642), ETENWOLF AIR 3 dummy
-├── parts/
-│   ├── manifold.py                # 01_Center_Manifold_Body (PETG/ABS)
-│   ├── docking_sleeve.py          # 02_TPU_Docking_Sleeve (TPU 95A)
-│   ├── flapper_door.py            # 03_Purge_Flapper_Door (PETG/ABS)
-│   ├── handles.py                 # 04_Operator_Handle_LH & 04_Operator_Handle_RH (PETG/ABS)
-│   └── end_cap.py                 # 05_Tube_End_Cap x2 (TPU 95A)
-├── build_all.py                   # Builds & exports all STL + STEP files (CadQuery)
-├── verify_and_render.py           # Full build + automated interference/mass checks + 4-view PNG render
+├── config.py                      # Single source of truth for all dimensions & tolerances
+├── hardware.py                    # Reference tube (dual top ports), 12x cups (5427A642), pump dummy
+├── parts/                         # CadQuery parametric 3D-printable part modules
+│   ├── manifold.py                # 01_Center_Manifold_Body (Simplified Pump Mount)
+│   ├── docking_sleeve.py          # 02_TPU_Docking_Sleeve
+│   ├── seesaw_valve.py            # 03A_Seesaw_Valve_Base & 03B_Seesaw_Purge_Lever
+│   ├── handles.py                 # 04_Operator_Handle_LH & 04_Operator_Handle_RH
+│   └── end_cap.py                 # 05_Tube_End_Cap
 ├── inventor_gen/                  # Native Autodesk Inventor 2026 COM API scripts (pywin32)
-│   ├── inv_helpers.py             # Inventor COM helpers (WorkPlanes, UserParameters fx, Sketches, Features)
-│   ├── build_inventor_parts.py    # Generates 9 native parametric .ipt files with full feature trees
-│   └── build_inventor_asm.py      # Assembles 00_Full_Gripper_Assembly.iam + native AnalyzeInterference()
-├── inventor/                      # Native Autodesk Inventor 2026 CAD files (.ipt & .iam)
-│   ├── 00_Full_Gripper_Assembly.iam
-│   ├── 01_Center_Manifold_Body.ipt
-│   ├── 02_TPU_Docking_Sleeve.ipt
-│   ├── 03_Purge_Flapper_Door.ipt
-│   ├── 04_Operator_Handle_LH.ipt
-│   ├── 04_Operator_Handle_RH.ipt
-│   ├── 05_Tube_End_Cap.ipt
-│   ├── Ref_Aluminum_Square_Tube_6061.ipt
-│   ├── Ref_Suction_Cup_5427A642.ipt
-│   └── Ref_ETENWOLF_AIR3_Pump.ipt
-└── output/
-    ├── 00_Full_Gripper_Assembly.step
-    ├── 01_Center_Manifold_Body.{stl,step}
-    ├── 02_TPU_Docking_Sleeve.{stl,step}
-    ├── 03_Purge_Flapper_Door.{stl,step}
-    ├── 04_Operator_Handle_LH.{stl,step}
-    ├── 04_Operator_Handle_RH.{stl,step}
-    ├── 05_Tube_End_Cap.{stl,step}
-    └── assembly_preview.png
+│   ├── inv_helpers.py
+│   ├── build_inventor_parts.py    # Generates 10 native .ipt parts with live fx parameters
+│   └── build_inventor_asm.py      # Assembles 00_Full_Gripper_Assembly.iam + AnalyzeInterference()
+├── inventor/                      # Native Autodesk Inventor 2026 CAD (.iam + 10 .ipt files)
+└── output/                        # Bed-oriented .stl, .step, 00_Full_Gripper_Assembly.step & preview PNG
 ```
 
 ---
 
-## Key Design Notes
+## Re-generating After Caliper Measurements (Pump Nozzle / Cup Thread)
 
-- **12-Cup Cell Pitch**: 12 suction cups (`McMaster 5427A642`, toggleable `G1/8` / `M5` in `config.py`) spaced at `CUP_PITCH = 92.5 mm` (`11 × 92.5 = 1017.5 mm` center-to-center span; `X = 100.85 mm` to `1118.35 mm`, centered symmetrically on the `1219.2 mm` / 4 ft 6061 tube).
-  - *Tip*: Drop McMaster's official `5427A642.STEP` into the project root to automatically replace the parametric Ø20 mm bellows placeholder in `00_Full_Gripper_Assembly.step`.
-- **Handle-to-Cup Clearance**: Because cups #5 (`470.85 mm`) and #8 (`748.35 mm`) sit only `11.25 mm` inward from the handles (`X = 459.6 mm` & `759.6 mm`), each split-clamp lower pinch jaw (with twin M4 bolts + captive hex nut traps) is engineered onto the outward half of the saddle, providing `>2.7 mm` clearance to the adjacent Ø20 mm bellows cups.
-- **Fast Vacuum-Break Kinematics**:
-  - `22.0 × 22.0 mm` (`484 mm²`) front purge window with `1.5 mm` raised sealing lip seating into a `25 × 25 × 2.0 mm` recess holding a `3.0 mm` soft silicone/EPDM foam pad.
-  - Pushing the RH thumb paddle forward (`+Y`) by ~5.5 mm swings the flapper door open `>22°` (`-Y`), cracking the plenum open cleanly below the pump envelope (`Z = 75 mm`) while the permanent `Ø2.2 mm` rear motor-cooling bleed hole prevents dead-heading the 40W impeller when all 12 cups seal.
-- **Support-Free 3D Print Orientation**: Every `.stl` is pre-oriented flat on its optimal bed face (`zmin = 0.00 mm`):
-  - `01_Center_Manifold_Body`: flat rear face (`+Y`) down — sealing lip & clevis ears print straight up with zero overhangs.
-  - `02_TPU_Docking_Sleeve`: inverted on `Ø31 mm` top flange — 100% support-free.
-  - `03_Purge_Flapper_Door`: flat outer face down — foam recess faces up & lever arm layers run longitudinally for max stiffness.
-  - `04_Operator_Handle_LH/RH`: inverted on flat `Ø29 mm` pommel top — tube saddle opens straight up, 100% support-free.
-  - `05_Tube_End_Cap` (x2): flat `25.4 × 25.4 mm` outer flange down — 100% support-free.
+Edit `PUMP_BODY`, `PUMP_NOZZLE_OD`, `PUMP_NOZZLE_LEN`, or `CUP_THREAD` in `config.py`, then run:
 
----
+```powershell
+# 1. Regenerate Native Autodesk Inventor 2026 .ipt & .iam + native interference check
+cd C:\projects\3D\vacuum_gripper_cad\inventor_gen
+python build_inventor_asm.py
 
-## Re-generating After Caliper Measurements
-
-1. Edit `PUMP_NOZZLE_OD`, `PUMP_NOZZLE_LEN`, `CUP_THREAD`, or `PRINT_CLEARANCE` in `config.py`.
-2. Run:
-   ```powershell
-   .\.venv\Scripts\python.exe verify_and_render.py
-   ```
+# 2. Regenerate print-oriented .stl, .step & 4-view preview PNG
+cd C:\projects\3D\vacuum_gripper_cad
+.\.venv\Scripts\python.exe verify_and_render.py
+```
