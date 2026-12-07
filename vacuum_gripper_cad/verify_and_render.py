@@ -84,10 +84,9 @@ def run_geometry_verification(data: dict) -> bool:
     print("-" * 98)
     pair_checks = [
         ("Seesaw Base vs Seesaw Lever (Closed)", by_name["03A_Seesaw_Valve_Base"], by_name["03B_Seesaw_Purge_Lever"]),
-        ("Seesaw Base vs Pump Manifold",         by_name["03A_Seesaw_Valve_Base"], by_name["01_Center_Manifold_Body"]),
+        ("Seesaw Base vs Direct Pump Grommet",   by_name["03A_Seesaw_Valve_Base"], by_name["01_TPU_Direct_Pump_Grommet"]),
         ("Seesaw Base vs RH Handle",             by_name["03A_Seesaw_Valve_Base"], by_name["04_Operator_Handle_RH"]),
         ("Seesaw Lever vs RH Handle",            by_name["03B_Seesaw_Purge_Lever"], by_name["04_Operator_Handle_RH"]),
-        ("06A Gasket vs Pump Manifold",          by_name["06A_TPU_Pump_Manifold_Gasket"], by_name["01_Center_Manifold_Body"]),
         ("06B Gasket vs Seesaw Base",            by_name["06B_TPU_Seesaw_Base_Gasket"], by_name["03A_Seesaw_Valve_Base"]),
         ("06C Seal Pad vs Seesaw Base",          by_name["06C_TPU_Seesaw_Seal_Pad"], by_name["03A_Seesaw_Valve_Base"]),
         ("06C Seal Pad vs Seesaw Lever",         by_name["06C_TPU_Seesaw_Seal_Pad"], by_name["03B_Seesaw_Purge_Lever"]),
@@ -101,8 +100,8 @@ def run_geometry_verification(data: dict) -> bool:
             all_passed = False
         print(f"  {lbl:<36} | Intersect: {vol:7.3f} mm³ | {'PASS' if ok else 'FAIL'}")
 
-    vol_sp = check_boolean_interference(by_name["02_TPU_Docking_Sleeve"], data["hardware"]["ETENWOLF_AIR3_Pump"].val())
-    print(f"  TPU Sleeve vs Pump Nozzle            | Crush Rib Overlap: {vol_sp:7.2f} mm³ (Intentional 0.35mm TPU fit)")
+    vol_sp = check_boolean_interference(by_name["01_TPU_Direct_Pump_Grommet"], data["hardware"]["Cordless_Pump"].val())
+    print(f"  Direct TPU Grommet vs Pump Nozzle    | Crush Rib Overlap: {vol_sp:7.2f} mm³ (Intentional 0.35mm TPU fit)")
     print("=" * 98)
     print(f"OVERALL VERIFICATION STATUS: {'ALL CHECKS PASSED' if all_passed else 'ISSUES DETECTED'}\n")
     return all_passed
@@ -152,22 +151,20 @@ def render_assembly_preview(data: dict):
     full_meshes = [
         ("Tube",  _tessellate_mesh(tube_full, 0.6, 0.4), (0.76, 0.78, 0.81), 1.0),
         ("Cups",  _tessellate_mesh(data["hardware"]["Suction_Cups_12x"], 0.6, 0.4), (0.24, 0.24, 0.28), 1.0),
-        ("Pump",  _tessellate_mesh(data["hardware"]["ETENWOLF_AIR3_Pump"].val(), 0.5, 0.35), (0.36, 0.38, 0.42), 0.76),
+        ("Pump",  _tessellate_mesh(data["hardware"]["Cordless_Pump"].val(), 0.5, 0.35), (0.36, 0.38, 0.42), 0.76),
     ]
     zoom_meshes = [
         ("Tube",  _tessellate_mesh(tube_crop, 0.4, 0.3), (0.76, 0.78, 0.81), 1.0),
         ("Cups",  _tessellate_mesh(data["hardware"]["Suction_Cups_12x"], 0.5, 0.35), (0.24, 0.24, 0.28), 1.0),
-        ("Pump",  _tessellate_mesh(data["hardware"]["ETENWOLF_AIR3_Pump"].val(), 0.4, 0.3), (0.36, 0.38, 0.42), 0.74),
+        ("Pump",  _tessellate_mesh(data["hardware"]["Cordless_Pump"].val(), 0.4, 0.3), (0.36, 0.38, 0.42), 0.74),
     ]
     colors = {
-        "01_Center_Manifold_Body":      (0.16, 0.48, 0.84),
-        "02_TPU_Docking_Sleeve":        (0.95, 0.48, 0.10),
+        "01_TPU_Direct_Pump_Grommet":   (0.95, 0.48, 0.10),
         "03A_Seesaw_Valve_Base":        (0.10, 0.72, 0.82),
         "03B_Seesaw_Purge_Lever":       (0.90, 0.20, 0.20),
         "04_Operator_Handle_LH":        (0.18, 0.65, 0.38),
         "04_Operator_Handle_RH":        (0.18, 0.65, 0.38),
         "05_Tube_End_Cap":              (0.95, 0.48, 0.10),
-        "06A_TPU_Pump_Manifold_Gasket": (0.95, 0.80, 0.14),
         "06B_TPU_Seesaw_Base_Gasket":   (0.95, 0.80, 0.14),
         "06C_TPU_Seesaw_Seal_Pad":      (0.95, 0.80, 0.14),
         "07_TPU_Return_Bellows_Spring": (0.82, 0.36, 0.90),
@@ -181,10 +178,10 @@ def render_assembly_preview(data: dict):
 
     fig = plt.figure(figsize=(18, 12), dpi=160, facecolor="#14181e")
     fig.suptitle(
-        "M10 Solar PV Manual Vacuum Gripper Bar (Rev 2.0) — Separated Pump Mount & Seesaw Push-to-Open Purge Valve\n"
-        f"Center Pump Mount (X={cfg.X_CENTER:.1f} mm)  |  Seesaw Purge Valve (X={cfg.PURGE_VALVE_X:.1f} mm, 22x22 mm)  |  "
-        f"12x Cups ({cfg.CUP_MCMASTER_PN}) @ 92.5 mm Pitch",
-        color="#f0f4f8", fontsize=12.8, fontweight="bold", y=0.97
+        "M10 Solar PV Manual Vacuum Gripper Bar (Rev 3.0) — 1-Piece Direct Cordless Pump Grommet + Seesaw Valve\n"
+        f"Direct Ø19 mm Tube Hole + TPU Grommet (X={cfg.X_CENTER:.1f} mm, Low CG Z={cfg.PUMP_BASE_Z:.0f} mm)  |  "
+        f"Seesaw Valve (X={cfg.PURGE_VALVE_X:.1f} mm)  |  12x Cups ({cfg.CUP_MCMASTER_PN})",
+        color="#f0f4f8", fontsize=12.6, fontweight="bold", y=0.97
     )
 
     views = [
@@ -228,13 +225,13 @@ def render_assembly_preview(data: dict):
 
     legend_handles = [
         Patch(facecolor="#c2c7cf", label="Aluminum Tube (6061)"),
-        Patch(facecolor="#297ad6", label="01 Pump Manifold (PETG)"),
-        Patch(facecolor="#f27a1a", label="02 Sleeve & 05 End Caps (TPU)"),
+        Patch(facecolor="#f27a1a", label="01 Direct Pump Grommet & 05 Caps (TPU)"),
         Patch(facecolor="#1ab8d1", label="03A Seesaw Base (PETG)"),
         Patch(facecolor="#e63333", label="03B Seesaw Lever (PETG)"),
         Patch(facecolor="#2ea661", label="04 Handles (PETG)"),
-        Patch(facecolor="#f2cc24", label="06A-C Gaskets/Seal (TPU)"),
+        Patch(facecolor="#f2cc24", label="06B/C Gasket & Seal Pad (TPU)"),
         Patch(facecolor="#d15ce6", label="07 Bellows Spring (TPU)"),
+        Patch(facecolor="#5c616b", label="Cordless Pump & 12x Cups (Ref)"),
     ]
     fig.legend(
         handles=legend_handles, loc="lower center", ncol=4, frameon=False,

@@ -49,12 +49,12 @@ def build_ref_aluminum_tube(inv) -> str:
     ih.sketch_rounded_rect_yz(sk_tube, tg, 0.0, 0.0, cfg.TUBE_INNER_BORE, cfg.TUBE_INNER_BORE, cfg.TUBE_INNER_RADIUS)
     ih.extrude_sketch(cd, sk_tube, "TUBE_LENGTH", ih.kPositiveExtentDirection, ih.kJoinOperation, "Extrude_Square_Tube")
 
-    # 2. Top Center Pump Air Slot (30 x 19 mm rounded slot at X = 609.6 mm)
+    # 2. Top Center SINGLE Ø19.0 mm (3/4") Circular Step-Drill Hole for Direct Cordless Pump Grommet!
     wp_top = ih.get_offset_plane(cd, 3, cfg.TUBE_HALF + 0.5)
-    sk_slot = cd.Sketches.Add(wp_top)
-    sk_slot.Name = "Sketch_Pump_Air_Slot"
-    ih.sketch_slot_xy(sk_slot, tg, cfg.X_CENTER, 0.0, cfg.TOP_SLOT_LEN_X, cfg.TOP_SLOT_WID_Y)
-    ih.extrude_sketch(cd, sk_slot, cfg.TUBE_WALL + 1.5, ih.kNegativeExtentDirection, ih.kCutOperation, "Cut_Pump_Air_Slot")
+    sk_pump = cd.Sketches.Add(wp_top)
+    sk_pump.Name = "Sketch_Pump_Direct_Hole_19mm"
+    ih.sketch_circle_xy(sk_pump, tg, cfg.X_CENTER, 0.0, cfg.PUMP_TUBE_HOLE_DIA)
+    ih.extrude_sketch(cd, sk_pump, cfg.TUBE_WALL + 1.5, ih.kNegativeExtentDirection, ih.kCutOperation, "Cut_Direct_Pump_Hole_19mm")
 
     # 3. Separated Top Seesaw Purge Port (22 x 19 mm rounded opening at X = 702.0 mm)
     sk_purge = cd.Sketches.Add(wp_top)
@@ -62,12 +62,10 @@ def build_ref_aluminum_tube(inv) -> str:
     ih.sketch_rounded_rect_xy(sk_purge, tg, cfg.PURGE_VALVE_X, 0.0, cfg.PURGE_TUBE_PORT_X, cfg.PURGE_TUBE_PORT_Y, 4.0)
     ih.extrude_sketch(cd, sk_purge, cfg.TUBE_WALL + 1.5, ih.kNegativeExtentDirection, ih.kCutOperation, "Cut_Seesaw_Purge_Port")
 
-    # 4. Four Top M4 Tapped Mounting Holes (2 for Center Pump Mount + 2 for Seesaw Valve Base)
+    # 4. Two Top M4 Tapped Mounting Holes ONLY for Seesaw Valve Base (Zero center holes needed!)
     sk_m4 = cd.Sketches.Add(wp_top)
     sk_m4.Name = "Sketch_Top_M4_Holes"
     for mx in [
-        cfg.X_CENTER - cfg.MANIFOLD_MOUNT_OFFSET_X,
-        cfg.X_CENTER + cfg.MANIFOLD_MOUNT_OFFSET_X,
         cfg.PURGE_VALVE_X + cfg.PURGE_MOUNT_X_LOCAL,
         cfg.PURGE_VALVE_X + cfg.PURGE_MOUNT_X_RIGHT,
     ]:
@@ -168,159 +166,124 @@ def build_ref_pump(inv) -> str:
     ih.sketch_circle_xy(sk_it, tg, 0.0, 0.0, cfg.PUMP_NOZZLE_ID)
     ih.extrude_sketch(cd, sk_it, 12.0, ih.kNegativeExtentDirection, ih.kCutOperation, "Cut_Inflation_Bore")
 
+    # 5. Physical Power Button Boss on Front (-Y) Face (oriented toward operator!)
+    wp_btn = ih.get_offset_plane(cd, 2, -by / 2.0)
+    sk_btn = cd.Sketches.Add(wp_btn)
+    sk_btn.Name = "Sketch_Physical_Power_Button"
+    ih.sketch_circle_xz(sk_btn, tg, 0.0, bz * 0.5, 11.0)
+    ih.extrude_sketch(cd, sk_btn, 2.5, ih.kNegativeExtentDirection, ih.kJoinOperation, "Extrude_Physical_Power_Button")
+
     ih.set_part_color(inv, doc, "Pump_MatteCharcoal", 88, 92, 102)
-    out = str(INV_OUT_DIR / "Ref_ETENWOLF_AIR3_Pump.ipt")
+    out = str(INV_OUT_DIR / "Ref_Cordless_Vacuum_Pump.ipt")
     ih.save_and_close(doc, out)
     return out
 
 
-def build_01_center_manifold(inv) -> str:
-    """Simplified Low-Profile Center Pump Docking Manifold (Z = -8.0..44.0 mm, L = 72 mm)."""
+def build_01_direct_pump_grommet(inv) -> str:
+    """
+    01_TPU_Direct_Pump_Grommet (TPU 95A — Rev 3.0).
+    1-piece direct-fit cordless pump grommet inserting straight into the Ø19.0 mm center tube hole!
+    Replaces rigid manifold + gasket + sleeve + 2 M4 bolts!
+    """
     doc = ih.new_part_doc(inv)
     cd = doc.ComponentDefinition
     tg = inv.TransientGeometry
 
     ih.add_user_params(doc, {
-        "TUBE_OD":            (f"{cfg.TUBE_OD} mm", ih.kMillimeterLengthUnits, "Square tube OD"),
-        "PRINT_CLEARANCE":    (f"{cfg.PRINT_CLEARANCE} mm", ih.kMillimeterLengthUnits, "PETG/ABS fit clearance"),
-        "MANIFOLD_LENGTH_X":  (f"{cfg.MANIFOLD_LENGTH_X} mm", ih.kMillimeterLengthUnits, "Compact saddle length"),
-        "MANIFOLD_PLENUM_ID": (f"{cfg.MANIFOLD_PLENUM_ID} mm", ih.kMillimeterLengthUnits, "Vertical plenum bore"),
-        "MANIFOLD_SOCKET_ID": (f"{cfg.MANIFOLD_SOCKET_ID} mm", ih.kMillimeterLengthUnits, "TPU sleeve socket bore"),
-        "MANIFOLD_BLEED_DIA": (f"{cfg.MANIFOLD_BLEED_DIA} mm", ih.kMillimeterLengthUnits, "Motor cooling bleed pinhole"),
-    })
-
-    saddle_y_total = 2.0 * cfg.SADDLE_OUTER_Y  # 34.9 mm
-    saddle_top_z = 19.0
-    tube_cut_top_z = cfg.TUBE_HALF + cfg.PRINT_CLEARANCE  # 12.95 mm
-
-    # 1. Compact Saddle Base (Z = -8.0..19.0 mm)
-    wp_sbot = ih.get_offset_plane(cd, 3, cfg.MANIFOLD_SADDLE_Z_BOT)
-    sk_sad = cd.Sketches.Add(wp_sbot)
-    sk_sad.Name = "Sketch_Pump_Saddle"
-    ih.sketch_rect_xy(sk_sad, tg, 0.0, 0.0, cfg.MANIFOLD_LENGTH_X, saddle_y_total)
-    ih.extrude_sketch(cd, sk_sad, saddle_top_z - cfg.MANIFOLD_SADDLE_Z_BOT, ih.kPositiveExtentDirection, ih.kJoinOperation, "Pump_Saddle_Housing")
-
-    # 2. Low-Profile Cylindrical Docking Neck (Z = 18.0..44.0 mm) + Flat Rear Print Spine
-    wp_neck = ih.get_offset_plane(cd, 3, 18.0)
-    sk_neck = cd.Sketches.Add(wp_neck)
-    sk_neck.Name = "Sketch_Docking_Neck"
-    ih.sketch_circle_xy(sk_neck, tg, 0.0, 0.0, cfg.MANIFOLD_NECK_OD)
-    ih.extrude_sketch(cd, sk_neck, cfg.MANIFOLD_TOP_Z - 18.0, ih.kPositiveExtentDirection, ih.kJoinOperation, "Pump_Docking_Neck")
-
-    sk_spine = cd.Sketches.Add(wp_neck)
-    sk_spine.Name = "Sketch_Flat_Rear_Spine"
-    ih.sketch_rect_xy(sk_spine, tg, 0.0, cfg.SADDLE_OUTER_Y / 2.0, 24.0, cfg.SADDLE_OUTER_Y)
-    ih.extrude_sketch(cd, sk_spine, cfg.MANIFOLD_TOP_Z - 18.0, ih.kPositiveExtentDirection, ih.kJoinOperation, "Flat_Rear_Print_Spine")
-
-    # ---------------- SUBTRACTIVE CUTS ----------------
-
-    wp_c1 = ih.get_offset_plane(cd, 3, cfg.MANIFOLD_SADDLE_Z_BOT - 1.0)
-    sk_tc = cd.Sketches.Add(wp_c1)
-    sk_tc.Name = "Sketch_Tube_Clearance_Cut"
-    ih.sketch_rect_xy(sk_tc, tg, 0.0, 0.0, cfg.MANIFOLD_LENGTH_X + 4.0, cfg.TUBE_OD + 2.0 * cfg.PRINT_CLEARANCE)
-    ih.extrude_sketch(cd, sk_tc, tube_cut_top_z - (cfg.MANIFOLD_SADDLE_Z_BOT - 1.0), ih.kPositiveExtentDirection, ih.kCutOperation, "Cut_Tube_Saddle_Channel")
-
-    wp_gask = ih.get_offset_plane(cd, 3, tube_cut_top_z - 0.5)
-    sk_gask = cd.Sketches.Add(wp_gask)
-    sk_gask.Name = "Sketch_EPDM_Gasket_Pocket"
-    ih.sketch_rounded_rect_xy(sk_gask, tg, 0.0, 0.0, cfg.MANIFOLD_GASKET_X, cfg.MANIFOLD_GASKET_Y, 4.0)
-    ih.extrude_sketch(cd, sk_gask, cfg.MANIFOLD_GASKET_POCKET_D + 0.5, ih.kPositiveExtentDirection, ih.kCutOperation, "Cut_EPDM_Gasket_Pocket")
-
-    sk_tr = cd.Sketches.Add(wp_gask)
-    sk_tr.Name = "Sketch_Slot_Transition"
-    ih.sketch_slot_xy(sk_tr, tg, 0.0, 0.0, cfg.TOP_SLOT_LEN_X, cfg.TOP_SLOT_WID_Y)
-    ih.extrude_sketch(cd, sk_tr, 8.0, ih.kPositiveExtentDirection, ih.kCutOperation, "Cut_Plenum_Slot_Transition")
-
-    sk_pl = cd.Sketches.Add(wp_gask)
-    sk_pl.Name = "Sketch_Plenum_Bore"
-    ih.sketch_circle_xy(sk_pl, tg, 0.0, 0.0, cfg.MANIFOLD_PLENUM_ID)
-    ih.extrude_sketch(cd, sk_pl, cfg.MANIFOLD_TOP_Z - tube_cut_top_z + 2.5, ih.kPositiveExtentDirection, ih.kCutOperation, "Cut_Vertical_Plenum_Bore")
-
-    wp_top_m = ih.get_offset_plane(cd, 3, cfg.MANIFOLD_TOP_Z + 1.0)
-    sk_sock = cd.Sketches.Add(wp_top_m)
-    sk_sock.Name = "Sketch_TPU_Socket_Bore"
-    ih.sketch_circle_xy(sk_sock, tg, 0.0, 0.0, cfg.MANIFOLD_SOCKET_ID)
-    ih.extrude_sketch(cd, sk_sock, cfg.MANIFOLD_SOCKET_DEPTH + 1.0, ih.kNegativeExtentDirection, ih.kCutOperation, "Cut_TPU_Docking_Socket")
-
-    sk_bl = cd.Sketches.Add(cd.WorkPlanes.Item(2))
-    sk_bl.Name = "Sketch_Motor_Bleed_Pinhole"
-    ih.sketch_circle_xz(sk_bl, tg, 0.0, cfg.MANIFOLD_BLEED_Z, cfg.MANIFOLD_BLEED_DIA)
-    ih.extrude_sketch(cd, sk_bl, cfg.SADDLE_OUTER_Y + 3.0, ih.kPositiveExtentDirection, ih.kCutOperation, "Cut_Motor_Bleed_Hole_1_8mm")
-
-    wp_flange_top = ih.get_offset_plane(cd, 3, saddle_top_z + 1.0)
-    sk_m4t = cd.Sketches.Add(wp_flange_top)
-    sk_m4t.Name = "Sketch_M4_Mount_Holes"
-    ih.sketch_circle_xy(sk_m4t, tg, -cfg.MANIFOLD_MOUNT_OFFSET_X, 0.0, cfg.M4_CLEAR_DIA)
-    ih.sketch_circle_xy(sk_m4t, tg, +cfg.MANIFOLD_MOUNT_OFFSET_X, 0.0, cfg.M4_CLEAR_DIA)
-    ih.extrude_sketch(cd, sk_m4t, 10.0, ih.kNegativeExtentDirection, ih.kCutOperation, "Cut_M4_Mount_Thru_Holes")
-
-    sk_m4c = cd.Sketches.Add(wp_flange_top)
-    sk_m4c.Name = "Sketch_M4_Counterbores"
-    ih.sketch_circle_xy(sk_m4c, tg, -cfg.MANIFOLD_MOUNT_OFFSET_X, 0.0, cfg.M4_HEAD_DIA)
-    ih.sketch_circle_xy(sk_m4c, tg, +cfg.MANIFOLD_MOUNT_OFFSET_X, 0.0, cfg.M4_HEAD_DIA)
-    ih.extrude_sketch(cd, sk_m4c, 3.0, ih.kNegativeExtentDirection, ih.kCutOperation, "Cut_M4_Counterbores")
-
-    ih.set_part_color(inv, doc, "PETG_IndustrialBlue", 41, 122, 214)
-    out = str(INV_OUT_DIR / "01_Center_Manifold_Body.ipt")
-    ih.save_and_close(doc, out)
-    return out
-
-
-def build_02_tpu_docking_sleeve(inv) -> str:
-    doc = ih.new_part_doc(inv)
-    cd = doc.ComponentDefinition
-    tg = inv.TransientGeometry
-
-    ih.add_user_params(doc, {
+        "PUMP_TUBE_HOLE_DIA":      (f"{cfg.PUMP_TUBE_HOLE_DIA} mm", ih.kMillimeterLengthUnits, "3/4 in (19mm) step-drill hole"),
         "PUMP_NOZZLE_OD":          (f"{cfg.PUMP_NOZZLE_OD} mm", ih.kMillimeterLengthUnits, "Update after caliper check"),
         "PUMP_NOZZLE_LEN":         (f"{cfg.PUMP_NOZZLE_LEN} mm", ih.kMillimeterLengthUnits, "Pump nozzle insertion depth"),
         "TPU_NOZZLE_INTERFERENCE": (f"{cfg.TPU_NOZZLE_INTERFERENCE} mm", ih.kMillimeterLengthUnits, "Radial crush rib interference"),
+        "MANIFOLD_BLEED_DIA":      (f"{cfg.MANIFOLD_BLEED_DIA} mm", ih.kMillimeterLengthUnits, "Rear motor cooling pinhole"),
     })
 
-    z_bot = cfg.MANIFOLD_TOP_Z - cfg.MANIFOLD_SOCKET_DEPTH  # 28.0 mm
-    h_barrel = cfg.MANIFOLD_SOCKET_DEPTH                    # 16.0 mm
-    h_flange = cfg.SLEEVE_FLANGE_THK                        # 3.0 mm
-    h_total = h_barrel + h_flange                           # 19.0 mm
+    z_plug_bot = cfg.TUBE_HALF - cfg.TUBE_WALL + 0.025  # 9.55 mm
+    z_tube_top = cfg.TUBE_HALF + 0.05                   # 12.75 mm
+    z_top = cfg.GROMMET_TOP_Z                           # 28.0 mm
 
-    r_barrel = cfg.SLEEVE_BARREL_OD / 2.0
-    r_flange = cfg.SLEEVE_FLANGE_OD / 2.0
-    r_nozzle = cfg.PUMP_NOZZLE_OD / 2.0
-    r_bore_nom = r_nozzle + 0.25
-    r_rib_peak = r_nozzle - cfg.TPU_NOZZLE_INTERFERENCE
+    r_plug = (cfg.PUMP_TUBE_HOLE_DIA - 0.10) / 2.0      # 9.45 mm
+    r_outer = cfg.GROMMET_OD / 2.0                      # 12.70 mm (OD 25.4 mm flush with 1" tube!)
+    r_nozzle = cfg.PUMP_NOZZLE_OD / 2.0                 # 8.75 mm
+    r_bore_nom = r_nozzle + 0.25                        # 9.00 mm
+    r_rib_peak = r_nozzle - cfg.TPU_NOZZLE_INTERFERENCE  # 8.40 mm
     r_flow_min = max(cfg.PUMP_NOZZLE_ID / 2.0 + 0.5, 7.25)
-    z_shelf = h_total - cfg.PUMP_NOZZLE_LEN - 0.5
+    z_shelf = z_top - cfg.PUMP_NOZZLE_LEN - 0.5         # 13.5 mm
 
-    rib_z_centers = [6.5, 10.5, 14.5]
+    # 1. Anti-Rocking Saddle Stabilizer hugging ±Y faces of 1" tube (Z = 7.0..16.5 mm) + 45° Taper Roof (16.5..20.5)
+    stab_y_total = cfg.TUBE_OD + 2.0 * (cfg.PRINT_CLEARANCE + cfg.GROMMET_WALL_Y)  # 31.90 mm
+    wp_sb = ih.get_offset_plane(cd, 3, cfg.GROMMET_SKIRT_Z_BOT)
+    sk_sb = cd.Sketches.Add(wp_sb)
+    sk_sb.Name = "Sketch_Stabilizer_Saddle"
+    ih.sketch_rounded_rect_xy(sk_sb, tg, 0.0, 0.0, cfg.GROMMET_LEN_X, stab_y_total, 2.5)
+    ih.extrude_sketch(cd, sk_sb, 16.5 - cfg.GROMMET_SKIRT_Z_BOT, ih.kPositiveExtentDirection, ih.kJoinOperation, "Stabilizer_Saddle_Skirt")
+
+    wp_r0 = ih.get_offset_plane(cd, 3, 16.5)
+    sk_r0 = cd.Sketches.Add(wp_r0)
+    sk_r0.Name = "Sketch_Roof_Base"
+    ih.sketch_rounded_rect_xy(sk_r0, tg, 0.0, 0.0, cfg.GROMMET_LEN_X, stab_y_total, 2.5)
+
+    wp_r1 = ih.get_offset_plane(cd, 3, 20.5)
+    sk_r1 = cd.Sketches.Add(wp_r1)
+    sk_r1.Name = "Sketch_Roof_Top"
+    ih.sketch_rounded_rect_xy(sk_r1, tg, 0.0, 0.0, 22.0, 22.0, 2.0)
+
+    oc = inv.TransientObjects.CreateObjectCollection()
+    oc.Add(sk_r0.Profiles.AddForSolid())
+    oc.Add(sk_r1.Profiles.AddForSolid())
+    ldef = cd.Features.LoftFeatures.CreateLoftDefinition(oc, ih.kJoinOperation)
+    cd.Features.LoftFeatures.Add(ldef).Name = "Loft_SupportFree_Stabilizer_Roof"
+
+    # Cut Tube Saddle Channel & Central Clearance Bore from Stabilizer BEFORE adding Revolved Core!
+    wp_tc = ih.get_offset_plane(cd, 3, cfg.GROMMET_SKIRT_Z_BOT - 1.0)
+    sk_tc = cd.Sketches.Add(wp_tc)
+    sk_tc.Name = "Sketch_Tube_Clearance_Channel"
+    ih.sketch_rect_xy(sk_tc, tg, 0.0, 0.0, cfg.GROMMET_LEN_X + 4.0, cfg.TUBE_OD + 2.0 * cfg.PRINT_CLEARANCE)
+    ih.extrude_sketch(cd, sk_tc, z_tube_top - (cfg.GROMMET_SKIRT_Z_BOT - 1.0), ih.kPositiveExtentDirection, ih.kCutOperation, "Cut_Tube_Clearance_Channel")
+
+    wp_bc = ih.get_offset_plane(cd, 3, z_tube_top - 0.5)
+    sk_bc = cd.Sketches.Add(wp_bc)
+    sk_bc.Name = "Sketch_Center_Bore_Clearance"
+    ih.sketch_circle_xy(sk_bc, tg, 0.0, 0.0, 2.0 * r_bore_nom)
+    ih.extrude_sketch(cd, sk_bc, z_top - z_tube_top + 2.0, ih.kPositiveExtentDirection, ih.kCutOperation, "Cut_Stabilizer_Center_Bore")
+
+    # 2. Revolved Airtight Core (Lower Ø18.9 mm Plug + Upper Ø25.4 mm Socket + 3 Crush Ribs)
+    rib_z_centers = [16.5, 20.5, 24.5]
     pts_rz = [
-        (r_flow_min, z_bot),
-        (r_barrel - 1.0, z_bot),
-        (r_barrel, z_bot + 1.0),
-        (r_barrel, z_bot + h_barrel),
-        (r_flange, z_bot + h_barrel),
-        (r_flange, z_bot + h_total - 0.8),
-        (r_flange - 0.8, z_bot + h_total),
-        (r_bore_nom + 1.5, z_bot + h_total),
-        (r_bore_nom, z_bot + h_total - 1.8),
+        (r_flow_min, z_plug_bot),
+        (r_plug - 0.6, z_plug_bot),
+        (r_plug, z_plug_bot + 0.6),
+        (r_plug, z_tube_top),
+        (r_outer, z_tube_top),
+        (r_outer, z_top - 0.6),
+        (r_outer - 0.6, z_top),
+        (r_bore_nom + 1.5, z_top),
+        (r_bore_nom, z_top - 1.8),
     ]
     for rz in reversed(rib_z_centers):
         pts_rz.extend([
-            (r_bore_nom, z_bot + rz + 1.0),
-            (r_rib_peak, z_bot + rz + 0.3),
-            (r_rib_peak, z_bot + rz - 0.3),
-            (r_bore_nom, z_bot + rz - 1.0),
+            (r_bore_nom, rz + 1.0),
+            (r_rib_peak, rz + 0.3),
+            (r_rib_peak, rz - 0.3),
+            (r_bore_nom, rz - 1.0),
         ])
     pts_rz.extend([
-        (r_bore_nom, z_bot + z_shelf),
-        (r_flow_min, z_bot + z_shelf - 1.0),
+        (r_bore_nom, z_shelf),
+        (r_flow_min, z_shelf - 1.2),
     ])
 
     sk_rev = cd.Sketches.Add(cd.WorkPlanes.Item(2))
-    sk_rev.Name = "Sketch_TPU_Sleeve_Profile"
+    sk_rev.Name = "Sketch_Direct_Grommet_Core"
     ih.sketch_closed_poly_xz(sk_rev, tg, pts_rz)
-    ih.revolve_sketch_z(cd, sk_rev, tg, ih.kJoinOperation, "Revolve_TPU_Docking_Sleeve")
+    ih.revolve_sketch_z(cd, sk_rev, tg, ih.kJoinOperation, "Revolve_Direct_Pump_Socket_And_Ribs")
+
+    # 3. Built-in Ø1.8 mm Rear (+Y) Motor-Cooling Bleed Pinhole
+    sk_bl = cd.Sketches.Add(cd.WorkPlanes.Item(2))
+    sk_bl.Name = "Sketch_Motor_Bleed_Pinhole"
+    ih.sketch_circle_xz(sk_bl, tg, 0.0, cfg.MANIFOLD_BLEED_Z, cfg.MANIFOLD_BLEED_DIA)
+    ih.extrude_sketch(cd, sk_bl, stab_y_total / 2.0 + 3.0, ih.kPositiveExtentDirection, ih.kCutOperation, "Cut_Motor_Bleed_Pinhole_1_8mm")
 
     ih.set_part_color(inv, doc, "TPU95A_SafetyOrange", 242, 122, 26)
-    out = str(INV_OUT_DIR / "02_TPU_Docking_Sleeve.ipt")
+    out = str(INV_OUT_DIR / "01_TPU_Direct_Pump_Grommet.ipt")
     ih.save_and_close(doc, out)
     return out
 
@@ -819,22 +782,27 @@ def build_07_return_bellows_spring(inv) -> str:
 
 def build_all_ipts(inv) -> dict:
     os.makedirs(INV_OUT_DIR, exist_ok=True)
-    old_ipt = INV_OUT_DIR / "03_Purge_Flapper_Door.ipt"
-    if old_ipt.exists():
-        old_ipt.unlink()
+    for old_name in (
+        "01_Center_Manifold_Body.ipt",
+        "02_TPU_Docking_Sleeve.ipt",
+        "03_Purge_Flapper_Door.ipt",
+        "06A_TPU_Pump_Manifold_Gasket.ipt",
+        "Ref_ETENWOLF_AIR3_Pump.ipt",
+    ):
+        old_p = INV_OUT_DIR / old_name
+        if old_p.exists():
+            old_p.unlink()
 
     builders = [
         ("tube",    build_ref_aluminum_tube),
         ("cup",     build_ref_suction_cup),
         ("pump",    build_ref_pump),
-        ("p01",     build_01_center_manifold),
-        ("p02",     build_02_tpu_docking_sleeve),
+        ("p01",     build_01_direct_pump_grommet),
         ("p03a",    build_03a_seesaw_valve_base),
         ("p03b",    build_03b_seesaw_purge_lever),
         ("p04_lh",  lambda i: build_04_handle(i, "LH")),
         ("p04_rh",  lambda i: build_04_handle(i, "RH")),
         ("p05",     build_05_tube_end_cap),
-        ("p06a",    build_06a_pump_gasket),
         ("p06b",    build_06b_seesaw_gasket),
         ("p06c",    build_06c_seesaw_seal_pad),
         ("p07",     build_07_return_bellows_spring),

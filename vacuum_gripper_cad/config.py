@@ -74,31 +74,26 @@ M3_PIN_CLEAR_DIA = 3.2      # mm, M3 fulcrum pin hole in seesaw base clevis
 M3_HINGE_FREE_DIA = 3.35    # mm, free-pivoting M3 hole in seesaw rocker
 
 # ------------------------------------------------------------------------------
-# A. CENTER PUMP DOCKING MANIFOLD (X = 609.6 mm — Dedicated Pump Mount Only!)
+# A. DIRECT-FIT CORDLESS PUMP GROMMET (X = 609.6 mm — 1-Piece TPU Direct Mount!)
+#    Replaces rigid manifold + gasket + sleeve + 2 M4 bolts with ONE 19 mm step-drill hole
+#    and ONE 3D-printed TPU 95A grommet (~7.5 g) flush with the 1" aluminum tube!
 # ------------------------------------------------------------------------------
-TOP_SLOT_LEN_X = 30.0           # mm, pump air slot along X
-TOP_SLOT_WID_Y = 19.0           # mm, pump air slot along Y
-MANIFOLD_MOUNT_OFFSET_X = 25.0  # mm, M4 holes at X = 609.6 ± 25.0 mm
-MANIFOLD_LENGTH_X = 72.0        # mm, compact saddle (X = 573.6..645.6 mm)
-MANIFOLD_WALL_Y = 4.5           # mm, side saddle wall thickness
-SADDLE_OUTER_Y = TUBE_HALF + PRINT_CLEARANCE + MANIFOLD_WALL_Y  # 17.45 mm
-MANIFOLD_SADDLE_Z_BOT = -8.0    # mm, side skirt bottom Z
-MANIFOLD_GASKET_POCKET_D = 2.0  # mm, bottom EPDM gasket recess depth
-MANIFOLD_GASKET_X = 36.0        # mm, EPDM pocket length along X
-MANIFOLD_GASKET_Y = 23.0        # mm, EPDM pocket width along Y
-MANIFOLD_PLENUM_ID = 22.0       # mm, vertical plenum bore diameter
-MANIFOLD_NECK_OD = 32.0         # mm, compact circular docking neck
-MANIFOLD_TOP_Z = 44.0           # mm, low-profile pump docking height (28 mm lower than Rev 1!)
-MANIFOLD_SOCKET_ID = 24.5       # mm, top socket ID for TPU docking sleeve
-MANIFOLD_SOCKET_DEPTH = 16.0    # mm, Z = 28.0..44.0 mm
-MANIFOLD_BLEED_DIA = 1.8        # mm, motor-cooling pinhole tuned for 4.5 kPa lightweight blowers
-MANIFOLD_BLEED_Z = 24.5         # mm, rear (+Y) upper neck bleed pinhole below TPU sleeve
+PUMP_TUBE_HOLE_DIA = 19.0       # mm, single 3/4" / 19 mm step-drill hole in tube top wall
+GROMMET_LEN_X = 32.0            # mm, saddle stabilizer length along X (X_local = -16..+16)
+GROMMET_WALL_Y = 3.0            # mm, TPU side stabilizer skirt thickness (Y = ±12.95..±15.95)
+GROMMET_SKIRT_Z_BOT = 7.0       # mm, wraps 5.7 mm down tube sides to prevent lateral pump rocking
+GROMMET_OD = 25.4               # mm, flush with 1" (25.4 mm) aluminum tube width!
+GROMMET_TOP_Z = 28.0            # mm, ultra-low CG (pump sits only 15.3 mm above tube top!)
+MANIFOLD_BLEED_DIA = 1.8        # mm, rear motor-cooling bleed pinhole for 4.5 kPa cordless blower
+MANIFOLD_BLEED_Z = 14.5         # mm, rear (+Y) pinhole height inside grommet neck
+PUMP_BASE_Z = GROMMET_TOP_Z     # 28.0 mm (47 mm lower than Rev 1, 19 mm lower than Rev 2!)
 
-# TPU Docking Sleeve (Inserts into Center Pump Manifold Z = 28.0..47.0 mm)
-SLEEVE_FLANGE_OD = 31.0         # mm
-SLEEVE_FLANGE_THK = 3.0         # mm (Z = 44.0..47.0 mm)
-SLEEVE_BARREL_OD = MANIFOLD_SOCKET_ID  # 24.5 mm
-PUMP_BASE_Z = MANIFOLD_TOP_Z + SLEEVE_FLANGE_THK  # 47.0 mm (low center of gravity!)
+# Shared saddle outer Y width for Seesaw Valve Base & Handles
+MANIFOLD_WALL_Y = 4.5           # mm, PETG saddle side wall thickness
+SADDLE_OUTER_Y = TUBE_HALF + PRINT_CLEARANCE + MANIFOLD_WALL_Y  # 17.45 mm
+MANIFOLD_SADDLE_Z_BOT = -8.0    # mm, PETG saddle skirt bottom Z
+MANIFOLD_GASKET_POCKET_D = 2.0  # mm, bottom TPU gasket recess depth
+MANIFOLD_GASKET_Y = 23.0        # mm, bottom TPU gasket width along Y
 
 # ------------------------------------------------------------------------------
 # B. SEPARATE SEESAW PUSH-TO-OPEN PURGE VALVE (Right Side, X = 702.0 mm!)

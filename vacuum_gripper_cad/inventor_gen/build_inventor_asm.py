@@ -38,16 +38,13 @@ def build_assembly(inv, paths: dict) -> str:
         occ_c = occs.Add(paths["cup"], _make_matrix(tg, cx, 0.0, -cfg.TUBE_HALF))
         occ_c.Grounded = True
 
-    # 3. Pump Dummy docked vertically at center (X = 609.6 mm, low-profile Z = 47.0 mm)
+    # 3. Cordless Pump Dummy docked directly at ultra-low Z = 28.0 mm!
     occ_pump = occs.Add(paths["pump"], _make_matrix(tg, cfg.X_CENTER, 0.0, cfg.PUMP_BASE_Z))
     occ_pump.Grounded = True
 
-    # 4. Simplified Center Pump Docking Manifold & TPU Sleeve (X = 609.6 mm)
+    # 4. 1-Piece Direct-Fit Cordless Pump TPU Grommet (X = 609.6 mm)
     occ_p01 = occs.Add(paths["p01"], _make_matrix(tg, cfg.X_CENTER, 0.0, 0.0))
     occ_p01.Grounded = True
-
-    occ_p02 = occs.Add(paths["p02"], _make_matrix(tg, cfg.X_CENTER, 0.0, 0.0))
-    occ_p02.Grounded = True
 
     # 5. Separated Seesaw Push-to-Open Purge Valve (X = 702.0 mm, right next to RH Handle!)
     occ_p03a = occs.Add(paths["p03a"], _make_matrix(tg, cfg.PURGE_VALVE_X, 0.0, 0.0))
@@ -70,10 +67,7 @@ def build_assembly(inv, paths: dict) -> str:
     occ_p05_rh = occs.Add(paths["p05"], _make_matrix(tg, cfg.TUBE_LENGTH + cfg.END_CAP_FLANGE_THK, 0.0, 0.0, rot_y_deg=-90.0))
     occ_p05_rh.Grounded = True
 
-    # 8. 3D-Printable TPU Gaskets, Soft Seal Pad & Compliant Bellows Return Spring (Prusa XL Ready!)
-    occ_p06a = occs.Add(paths["p06a"], _make_matrix(tg, cfg.X_CENTER, 0.0, 0.0))
-    occ_p06a.Grounded = True
-
+    # 8. 3D-Printable TPU Seals & Compliant Bellows Return Spring (Prusa XL Ready!)
     occ_p06b = occs.Add(paths["p06b"], _make_matrix(tg, cfg.PURGE_VALVE_X, 0.0, 0.0))
     occ_p06b.Grounded = True
 
@@ -87,21 +81,19 @@ def build_assembly(inv, paths: dict) -> str:
 
     # ---------------- NATIVE INVENTOR INTERFERENCE ANALYSIS ----------------
     print("\n" + "=" * 92)
-    print(" NATIVE AUTODESK INVENTOR 2026 INTERFERENCE ANALYSIS (100% PRUSA XL PRINTABLE)")
+    print(" NATIVE AUTODESK INVENTOR 2026 INTERFERENCE ANALYSIS (REV 3.0 — DIRECT CORDLESS GROMMET)")
     print("=" * 92)
     set_tube = inv.TransientObjects.CreateObjectCollection()
     set_tube.Add(occ_tube)
 
     printed_occs = [
-        ("01_Center_Manifold_Body",      occ_p01),
-        ("02_TPU_Docking_Sleeve",        occ_p02),
+        ("01_TPU_Direct_Pump_Grommet",   occ_p01),
         ("03A_Seesaw_Valve_Base",        occ_p03a),
         ("03B_Seesaw_Purge_Lever",       occ_p03b),
         ("04_Operator_Handle_LH",        occ_p04_lh),
         ("04_Operator_Handle_RH",        occ_p04_rh),
         ("05_Tube_End_Cap_LH",           occ_p05_lh),
         ("05_Tube_End_Cap_RH",           occ_p05_rh),
-        ("06A_TPU_Pump_Manifold_Gasket", occ_p06a),
         ("06B_TPU_Seesaw_Base_Gasket",   occ_p06b),
         ("06C_TPU_Seesaw_Seal_Pad",      occ_p06c),
         ("07_TPU_Return_Bellows_Spring", occ_p07),
@@ -120,10 +112,9 @@ def build_assembly(inv, paths: dict) -> str:
 
     for lbl, oa, ob in [
         ("Seesaw Base vs Seesaw Lever",     occ_p03a, occ_p03b),
-        ("Seesaw Base vs Pump Manifold",    occ_p03a, occ_p01),
+        ("Seesaw Base vs Pump Grommet",     occ_p03a, occ_p01),
         ("Seesaw Base vs RH Handle",        occ_p03a, occ_p04_rh),
         ("Seesaw Lever vs RH Handle",       occ_p03b, occ_p04_rh),
-        ("06A Gasket vs Pump Manifold",     occ_p06a, occ_p01),
         ("06B Gasket vs Seesaw Base",       occ_p06b, occ_p03a),
         ("06C Seal Pad vs Seesaw Base",     occ_p06c, occ_p03a),
         ("06C Seal Pad vs Seesaw Lever",    occ_p06c, occ_p03b),
@@ -143,11 +134,11 @@ def build_assembly(inv, paths: dict) -> str:
 
     sa = inv.TransientObjects.CreateObjectCollection()
     sb = inv.TransientObjects.CreateObjectCollection()
-    sa.Add(occ_p02)
+    sa.Add(occ_p01)
     sb.Add(occ_pump)
     res_sp = acd.AnalyzeInterference(sa, sb)
     vol_sp = sum(res_sp.Item(k).Volume * 1000.0 for k in range(1, res_sp.Count + 1))
-    print(f"  TPU Sleeve vs Pump Nozzle          | Count: {res_sp.Count} | Vol: {vol_sp:7.2f} mm³ (Intentional 0.35mm TPU fit)")
+    print(f"  Direct TPU Grommet vs Pump Nozzle  | Count: {res_sp.Count} | Vol: {vol_sp:7.2f} mm³ (Intentional 0.35mm TPU fit)")
     print("=" * 90)
     print(f"NATIVE INVENTOR CHECK STATUS: {'ALL CHECKS PASSED' if all_ok else 'ISSUES DETECTED'}\n")
 

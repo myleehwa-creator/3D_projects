@@ -34,21 +34,19 @@ def build_aluminum_tube() -> cq.Workplane:
     )
     tube = outer.cut(inner)
 
-    # Top face center (X = 609.6 mm): 30.0 (X) x 19.0 (Y) mm rounded slot into internal plenum
-    top_slot_cut = (
+    # Top face center (X = 609.6 mm): SINGLE Ø19.0 mm (3/4") circular step-drill hole for direct TPU pump grommet!
+    # Zero slot milling & zero center M4 tap holes required!
+    pump_hole_cut = (
         cq.Workplane("XY")
         .workplane(offset=cfg.TUBE_HALF + 1.0)
         .center(cfg.X_CENTER, 0.0)
-        .slot2D(cfg.TOP_SLOT_LEN_X, cfg.TOP_SLOT_WID_Y, angle=0.0)
+        .circle(cfg.PUMP_TUBE_HOLE_DIA / 2.0)
         .extrude(-(cfg.TUBE_WALL + 2.0))
     )
-    tube = tube.cut(top_slot_cut)
+    tube = tube.cut(pump_hole_cut)
 
-    # Two M4 tapped mounting holes on top face for Center Pump Manifold (X = 609.6 ± 25.0 mm)
-    # Plus two M4 tapped mounting holes for the Separated Seesaw Purge Valve Base (X = 702 - 18.5 & 702 + 26.5 mm)
+    # Two M4 tapped mounting holes on top face ONLY for the Separated Seesaw Purge Valve Base
     m4_pts = [
-        (cfg.X_CENTER - cfg.MANIFOLD_MOUNT_OFFSET_X, 0.0),
-        (cfg.X_CENTER + cfg.MANIFOLD_MOUNT_OFFSET_X, 0.0),
         (cfg.PURGE_VALVE_X + cfg.PURGE_MOUNT_X_LOCAL, 0.0),
         (cfg.PURGE_VALVE_X + cfg.PURGE_MOUNT_X_RIGHT, 0.0),
     ]
@@ -211,5 +209,13 @@ def build_pump_dummy() -> cq.Workplane:
         .circle(cfg.PUMP_NOZZLE_ID / 2.0)
         .extrude(12.5)
     )
-    pump = pump.cut(bore_bot).cut(bore_top)
+    # Physical tactile power button boss on front (-Y) face (facing operator)
+    btn = (
+        cq.Workplane("XZ")
+        .workplane(offset=by / 2.0)
+        .center(0.0, bz * 0.5)
+        .circle(5.5)
+        .extrude(2.5)
+    )
+    pump = pump.union(btn)
     return pump
