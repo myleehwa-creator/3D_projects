@@ -70,24 +70,41 @@ def build_assembly(inv, paths: dict) -> str:
     occ_p05_rh = occs.Add(paths["p05"], _make_matrix(tg, cfg.TUBE_LENGTH + cfg.END_CAP_FLANGE_THK, 0.0, 0.0, rot_y_deg=-90.0))
     occ_p05_rh.Grounded = True
 
+    # 8. 3D-Printable TPU Gaskets, Soft Seal Pad & Compliant Bellows Return Spring (Prusa XL Ready!)
+    occ_p06a = occs.Add(paths["p06a"], _make_matrix(tg, cfg.X_CENTER, 0.0, 0.0))
+    occ_p06a.Grounded = True
+
+    occ_p06b = occs.Add(paths["p06b"], _make_matrix(tg, cfg.PURGE_VALVE_X, 0.0, 0.0))
+    occ_p06b.Grounded = True
+
+    occ_p06c = occs.Add(paths["p06c"], _make_matrix(tg, cfg.PURGE_VALVE_X, 0.0, 0.0))
+    occ_p06c.Grounded = True
+
+    occ_p07 = occs.Add(paths["p07"], _make_matrix(tg, cfg.PURGE_VALVE_X + cfg.SEESAW_SPRING_X, 0.0, 0.0))
+    occ_p07.Grounded = True
+
     asm_doc.Update()
 
     # ---------------- NATIVE INVENTOR INTERFERENCE ANALYSIS ----------------
-    print("\n" + "=" * 90)
-    print(" NATIVE AUTODESK INVENTOR 2026 INTERFERENCE ANALYSIS (REV 2.0 — SEESAW VALVE)")
-    print("=" * 90)
+    print("\n" + "=" * 92)
+    print(" NATIVE AUTODESK INVENTOR 2026 INTERFERENCE ANALYSIS (100% PRUSA XL PRINTABLE)")
+    print("=" * 92)
     set_tube = inv.TransientObjects.CreateObjectCollection()
     set_tube.Add(occ_tube)
 
     printed_occs = [
-        ("01_Center_Manifold_Body", occ_p01),
-        ("02_TPU_Docking_Sleeve",   occ_p02),
-        ("03A_Seesaw_Valve_Base",   occ_p03a),
-        ("03B_Seesaw_Purge_Lever",  occ_p03b),
-        ("04_Operator_Handle_LH",   occ_p04_lh),
-        ("04_Operator_Handle_RH",   occ_p04_rh),
-        ("05_Tube_End_Cap_LH",      occ_p05_lh),
-        ("05_Tube_End_Cap_RH",      occ_p05_rh),
+        ("01_Center_Manifold_Body",      occ_p01),
+        ("02_TPU_Docking_Sleeve",        occ_p02),
+        ("03A_Seesaw_Valve_Base",        occ_p03a),
+        ("03B_Seesaw_Purge_Lever",       occ_p03b),
+        ("04_Operator_Handle_LH",        occ_p04_lh),
+        ("04_Operator_Handle_RH",        occ_p04_rh),
+        ("05_Tube_End_Cap_LH",           occ_p05_lh),
+        ("05_Tube_End_Cap_RH",           occ_p05_rh),
+        ("06A_TPU_Pump_Manifold_Gasket", occ_p06a),
+        ("06B_TPU_Seesaw_Base_Gasket",   occ_p06b),
+        ("06C_TPU_Seesaw_Seal_Pad",      occ_p06c),
+        ("07_TPU_Return_Bellows_Spring", occ_p07),
     ]
 
     all_ok = True
@@ -99,13 +116,19 @@ def build_assembly(inv, paths: dict) -> str:
         ok = vol_mm3 < 1e-2
         if not ok:
             all_ok = False
-        print(f"  Tube vs {lbl:<26} | Count: {res.Count} | Vol: {vol_mm3:7.3f} mm³ | {'PASS' if ok else 'FAIL'}")
+        print(f"  Tube vs {lbl:<28} | Count: {res.Count} | Vol: {vol_mm3:7.3f} mm³ | {'PASS' if ok else 'FAIL'}")
 
     for lbl, oa, ob in [
-        ("Seesaw Base vs Seesaw Lever",  occ_p03a, occ_p03b),
-        ("Seesaw Base vs Pump Manifold", occ_p03a, occ_p01),
-        ("Seesaw Base vs RH Handle",     occ_p03a, occ_p04_rh),
-        ("Seesaw Lever vs RH Handle",    occ_p03b, occ_p04_rh),
+        ("Seesaw Base vs Seesaw Lever",     occ_p03a, occ_p03b),
+        ("Seesaw Base vs Pump Manifold",    occ_p03a, occ_p01),
+        ("Seesaw Base vs RH Handle",        occ_p03a, occ_p04_rh),
+        ("Seesaw Lever vs RH Handle",       occ_p03b, occ_p04_rh),
+        ("06A Gasket vs Pump Manifold",     occ_p06a, occ_p01),
+        ("06B Gasket vs Seesaw Base",       occ_p06b, occ_p03a),
+        ("06C Seal Pad vs Seesaw Base",     occ_p06c, occ_p03a),
+        ("06C Seal Pad vs Seesaw Lever",    occ_p06c, occ_p03b),
+        ("07 Bellows Spring vs Seesaw Base",occ_p07,  occ_p03a),
+        ("07 Bellows Spring vs Seesaw Lvr", occ_p07,  occ_p03b),
     ]:
         sa = inv.TransientObjects.CreateObjectCollection()
         sb = inv.TransientObjects.CreateObjectCollection()

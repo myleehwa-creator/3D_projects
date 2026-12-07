@@ -87,6 +87,12 @@ def run_geometry_verification(data: dict) -> bool:
         ("Seesaw Base vs Pump Manifold",         by_name["03A_Seesaw_Valve_Base"], by_name["01_Center_Manifold_Body"]),
         ("Seesaw Base vs RH Handle",             by_name["03A_Seesaw_Valve_Base"], by_name["04_Operator_Handle_RH"]),
         ("Seesaw Lever vs RH Handle",            by_name["03B_Seesaw_Purge_Lever"], by_name["04_Operator_Handle_RH"]),
+        ("06A Gasket vs Pump Manifold",          by_name["06A_TPU_Pump_Manifold_Gasket"], by_name["01_Center_Manifold_Body"]),
+        ("06B Gasket vs Seesaw Base",            by_name["06B_TPU_Seesaw_Base_Gasket"], by_name["03A_Seesaw_Valve_Base"]),
+        ("06C Seal Pad vs Seesaw Base",          by_name["06C_TPU_Seesaw_Seal_Pad"], by_name["03A_Seesaw_Valve_Base"]),
+        ("06C Seal Pad vs Seesaw Lever",         by_name["06C_TPU_Seesaw_Seal_Pad"], by_name["03B_Seesaw_Purge_Lever"]),
+        ("07 Bellows Spring vs Seesaw Base",     by_name["07_TPU_Return_Bellows_Spring"], by_name["03A_Seesaw_Valve_Base"]),
+        ("07 Bellows Spring vs Seesaw Lever",    by_name["07_TPU_Return_Bellows_Spring"], by_name["03B_Seesaw_Purge_Lever"]),
     ]
     for lbl, sa, sb in pair_checks:
         vol = check_boolean_interference(sa, sb)
@@ -154,13 +160,17 @@ def render_assembly_preview(data: dict):
         ("Pump",  _tessellate_mesh(data["hardware"]["ETENWOLF_AIR3_Pump"].val(), 0.4, 0.3), (0.36, 0.38, 0.42), 0.74),
     ]
     colors = {
-        "01_Center_Manifold_Body": (0.16, 0.48, 0.84),
-        "02_TPU_Docking_Sleeve":   (0.95, 0.48, 0.10),
-        "03A_Seesaw_Valve_Base":   (0.10, 0.72, 0.82),
-        "03B_Seesaw_Purge_Lever":  (0.90, 0.20, 0.20),
-        "04_Operator_Handle_LH":   (0.18, 0.65, 0.38),
-        "04_Operator_Handle_RH":   (0.18, 0.65, 0.38),
-        "05_Tube_End_Cap":         (0.95, 0.48, 0.10),
+        "01_Center_Manifold_Body":      (0.16, 0.48, 0.84),
+        "02_TPU_Docking_Sleeve":        (0.95, 0.48, 0.10),
+        "03A_Seesaw_Valve_Base":        (0.10, 0.72, 0.82),
+        "03B_Seesaw_Purge_Lever":       (0.90, 0.20, 0.20),
+        "04_Operator_Handle_LH":        (0.18, 0.65, 0.38),
+        "04_Operator_Handle_RH":        (0.18, 0.65, 0.38),
+        "05_Tube_End_Cap":              (0.95, 0.48, 0.10),
+        "06A_TPU_Pump_Manifold_Gasket": (0.95, 0.80, 0.14),
+        "06B_TPU_Seesaw_Base_Gasket":   (0.95, 0.80, 0.14),
+        "06C_TPU_Seesaw_Seal_Pad":      (0.95, 0.80, 0.14),
+        "07_TPU_Return_Bellows_Spring": (0.82, 0.36, 0.90),
     }
     for part in data["printed"]:
         rgb = colors.get(part["name"], (0.5, 0.5, 0.5))
@@ -219,18 +229,20 @@ def render_assembly_preview(data: dict):
     legend_handles = [
         Patch(facecolor="#c2c7cf", label="Aluminum Tube (6061)"),
         Patch(facecolor="#297ad6", label="01 Pump Manifold (PETG)"),
-        Patch(facecolor="#f27a1a", label="02 TPU Sleeve & 05 End Caps"),
-        Patch(facecolor="#1ab8d1", label="03A Seesaw Valve Base (PETG)"),
-        Patch(facecolor="#e63333", label="03B Seesaw Thumb Rocker (PETG)"),
-        Patch(facecolor="#2ea661", label="04 LH/RH Handles (PETG)"),
+        Patch(facecolor="#f27a1a", label="02 Sleeve & 05 End Caps (TPU)"),
+        Patch(facecolor="#1ab8d1", label="03A Seesaw Base (PETG)"),
+        Patch(facecolor="#e63333", label="03B Seesaw Lever (PETG)"),
+        Patch(facecolor="#2ea661", label="04 Handles (PETG)"),
+        Patch(facecolor="#f2cc24", label="06A-C Gaskets/Seal (TPU)"),
+        Patch(facecolor="#d15ce6", label="07 Bellows Spring (TPU)"),
     ]
     fig.legend(
-        handles=legend_handles, loc="lower center", ncol=6, frameon=False,
-        fontsize=9.0, labelcolor="#e2e8f0", bbox_to_anchor=(0.5, 0.008),
-        handlelength=1.2, columnspacing=1.3
+        handles=legend_handles, loc="lower center", ncol=4, frameon=False,
+        fontsize=8.8, labelcolor="#e2e8f0", bbox_to_anchor=(0.5, 0.002),
+        handlelength=1.2, columnspacing=1.5
     )
 
-    plt.tight_layout(rect=[0.0, 0.045, 1.0, 0.93])
+    plt.tight_layout(rect=[0.0, 0.06, 1.0, 0.93])
     out_png = cfg.OUTPUT_DIR / "assembly_preview.png"
     fig.savefig(str(out_png), facecolor=fig.get_facecolor())
     plt.close(fig)

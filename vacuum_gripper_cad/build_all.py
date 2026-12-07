@@ -9,7 +9,7 @@ import cadquery as cq
 
 import config as cfg
 import hardware
-from parts import manifold, docking_sleeve, seesaw_valve, handles, end_cap
+from parts import manifold, docking_sleeve, seesaw_valve, handles, end_cap, tpu_seals_and_spring
 
 
 def build_all_components():
@@ -58,7 +58,7 @@ def build_all_components():
     p04_rh_asm = p04_rh_local.translate((cfg.HANDLE_RH_X, 0.0, 0.0))
     p04_rh_print = handles.orient_for_print(p04_rh_local)
 
-    print("[8/8] Building 05_Tube_End_Cap (x2)...")
+    print("[8/9] Building 05_Tube_End_Cap (x2)...")
     p05_print = end_cap.orient_for_print(end_cap.build_tube_end_cap())
     p05_left_asm = (
         p05_print
@@ -70,6 +70,23 @@ def build_all_components():
         .rotate((0, 0, 0), (0, 1, 0), -90.0)
         .translate((cfg.TUBE_LENGTH + cfg.END_CAP_FLANGE_THK, 0.0, 0.0))
     )
+
+    print("[9/9] Building 3D-printable TPU Gaskets (06A/06B), Seal Pad (06C) & Bellows Return Spring (07)...")
+    p06a_local = tpu_seals_and_spring.build_pump_manifold_gasket()
+    p06a_asm = p06a_local.translate((cfg.X_CENTER, 0.0, 0.0))
+    p06a_print = tpu_seals_and_spring.orient_flat_on_z0(p06a_local)
+
+    p06b_local = tpu_seals_and_spring.build_seesaw_base_gasket()
+    p06b_asm = p06b_local.translate((cfg.PURGE_VALVE_X, 0.0, 0.0))
+    p06b_print = tpu_seals_and_spring.orient_flat_on_z0(p06b_local)
+
+    p06c_local = tpu_seals_and_spring.build_seesaw_seal_pad()
+    p06c_asm = p06c_local.translate((cfg.PURGE_VALVE_X, 0.0, 0.0))
+    p06c_print = tpu_seals_and_spring.orient_seal_pad_for_print(p06c_local)
+
+    p07_local = tpu_seals_and_spring.build_return_bellows_spring()
+    p07_asm = p07_local.translate((cfg.PURGE_VALVE_X, 0.0, 0.0))
+    p07_print = tpu_seals_and_spring.orient_flat_on_z0(p07_local)
 
     print(f"All solids generated in {time.perf_counter() - t0:.2f} s.\n")
 
@@ -145,6 +162,42 @@ def build_all_components():
                     ("05_Tube_End_Cap_RH", p05_right_asm),
                 ],
                 "color": cq.Color(0.95, 0.45, 0.10, 1.0),
+            },
+            {
+                "name": "06A_TPU_Pump_Manifold_Gasket",
+                "material": "TPU 85A",
+                "density": cfg.DENSITY_TPU,
+                "qty": 1,
+                "print_wp": p06a_print,
+                "asm_wps": [("06A_TPU_Pump_Manifold_Gasket", p06a_asm)],
+                "color": cq.Color(0.95, 0.78, 0.12, 1.0),
+            },
+            {
+                "name": "06B_TPU_Seesaw_Base_Gasket",
+                "material": "TPU 85A",
+                "density": cfg.DENSITY_TPU,
+                "qty": 1,
+                "print_wp": p06b_print,
+                "asm_wps": [("06B_TPU_Seesaw_Base_Gasket", p06b_asm)],
+                "color": cq.Color(0.95, 0.78, 0.12, 1.0),
+            },
+            {
+                "name": "06C_TPU_Seesaw_Seal_Pad",
+                "material": "TPU 85A",
+                "density": cfg.DENSITY_TPU,
+                "qty": 1,
+                "print_wp": p06c_print,
+                "asm_wps": [("06C_TPU_Seesaw_Seal_Pad", p06c_asm)],
+                "color": cq.Color(0.95, 0.78, 0.12, 1.0),
+            },
+            {
+                "name": "07_TPU_Return_Bellows_Spring",
+                "material": "TPU 95A",
+                "density": cfg.DENSITY_TPU,
+                "qty": 1,
+                "print_wp": p07_print,
+                "asm_wps": [("07_TPU_Return_Bellows_Spring", p07_asm)],
+                "color": cq.Color(0.82, 0.36, 0.90, 1.0),
             },
         ],
     }

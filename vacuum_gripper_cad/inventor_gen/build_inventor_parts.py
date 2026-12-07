@@ -696,9 +696,129 @@ def build_05_tube_end_cap(inv) -> str:
     return out
 
 
+def build_06a_pump_gasket(inv) -> str:
+    """06A_TPU_Pump_Manifold_Gasket (TPU 85A/95A, Prusa XL printable — replaces cut EPDM!)."""
+    doc = ih.new_part_doc(inv)
+    cd = doc.ComponentDefinition
+    tg = inv.TransientGeometry
+
+    ih.add_user_params(doc, {
+        "GASKET_THK": (f"2.20 mm", ih.kMillimeterLengthUnits, "Compresses ~0.25 mm on tighten"),
+    })
+
+    z_bot = cfg.TUBE_HALF + 0.025
+    wp_g = ih.get_offset_plane(cd, 3, z_bot)
+    sk = cd.Sketches.Add(wp_g)
+    sk.Name = "Sketch_Pump_Manifold_Gasket"
+    ih.sketch_rounded_rect_xy(sk, tg, 0.0, 0.0, cfg.MANIFOLD_GASKET_X - 0.5, cfg.MANIFOLD_GASKET_Y - 0.5, 3.8)
+    ih.sketch_slot_xy(sk, tg, 0.0, 0.0, cfg.TOP_SLOT_LEN_X + 0.2, cfg.TOP_SLOT_WID_Y + 0.2)
+    ih.extrude_sketch(cd, sk, "GASKET_THK", ih.kPositiveExtentDirection, ih.kJoinOperation, "Extrude_Pump_Gasket")
+
+    ih.set_part_color(inv, doc, "TPU85A_SoftYellow", 242, 204, 36)
+    out = str(INV_OUT_DIR / "06A_TPU_Pump_Manifold_Gasket.ipt")
+    ih.save_and_close(doc, out)
+    return out
+
+
+def build_06b_seesaw_gasket(inv) -> str:
+    """06B_TPU_Seesaw_Base_Gasket (TPU 85A/95A, Prusa XL printable — replaces cut EPDM!)."""
+    doc = ih.new_part_doc(inv)
+    cd = doc.ComponentDefinition
+    tg = inv.TransientGeometry
+
+    ih.add_user_params(doc, {
+        "GASKET_THK": (f"2.20 mm", ih.kMillimeterLengthUnits, "Compresses ~0.25 mm on tighten"),
+    })
+
+    z_bot = cfg.TUBE_HALF + 0.025
+    wp_g = ih.get_offset_plane(cd, 3, z_bot)
+    sk = cd.Sketches.Add(wp_g)
+    sk.Name = "Sketch_Seesaw_Base_Gasket"
+    ih.sketch_rounded_rect_xy(sk, tg, 0.0, 0.0, 27.5, cfg.MANIFOLD_GASKET_Y - 0.5, 3.8)
+    ih.sketch_rounded_rect_xy(sk, tg, 0.0, 0.0, cfg.PURGE_TUBE_PORT_X + 0.2, cfg.PURGE_TUBE_PORT_Y + 0.2, 4.0)
+    ih.extrude_sketch(cd, sk, "GASKET_THK", ih.kPositiveExtentDirection, ih.kJoinOperation, "Extrude_Seesaw_Gasket")
+
+    ih.set_part_color(inv, doc, "TPU85A_SoftYellow", 242, 204, 36)
+    out = str(INV_OUT_DIR / "06B_TPU_Seesaw_Base_Gasket.ipt")
+    ih.save_and_close(doc, out)
+    return out
+
+
+def build_06c_seesaw_seal_pad(inv) -> str:
+    """06C_TPU_Seesaw_Seal_Pad (Soft TPU 85A/95A cushion inside 03B Seesaw Lever recess)."""
+    doc = ih.new_part_doc(inv)
+    cd = doc.ComponentDefinition
+    tg = inv.TransientGeometry
+
+    ih.add_user_params(doc, {
+        "SEAL_PAD_W":   (f"{cfg.FLAPPER_RECESS_W - 0.4} mm", ih.kMillimeterLengthUnits, "Fits inside 25x25 recess"),
+        "SEAL_PAD_THK": ("2.95 mm", ih.kMillimeterLengthUnits, "Protrudes ~1.0 mm for lip seal"),
+    })
+
+    z_bot = cfg.PURGE_BASE_TOP_Z + cfg.PURGE_LIP_HEIGHT + 0.025  # 21.025 mm
+    wp_b = ih.get_offset_plane(cd, 3, z_bot)
+    sk_p = cd.Sketches.Add(wp_b)
+    sk_p.Name = "Sketch_Seal_Pad_Body"
+    ih.sketch_rounded_rect_xy(sk_p, tg, 0.0, 0.0, cfg.FLAPPER_RECESS_W - 0.4, cfg.FLAPPER_RECESS_W - 0.4, 1.0)
+    ih.extrude_sketch(cd, sk_p, "SEAL_PAD_THK", ih.kPositiveExtentDirection, ih.kJoinOperation, "Extrude_Seal_Pad")
+
+    # Shallow center compliance relief on bottom face (16 x 16 x 0.8 mm)
+    wp_r = ih.get_offset_plane(cd, 3, z_bot - 0.2)
+    sk_r = cd.Sketches.Add(wp_r)
+    sk_r.Name = "Sketch_Compliance_Relief"
+    ih.sketch_rounded_rect_xy(sk_r, tg, 0.0, 0.0, 16.0, 16.0, 2.0)
+    ih.extrude_sketch(cd, sk_r, 1.0, ih.kPositiveExtentDirection, ih.kCutOperation, "Cut_Center_Compliance_Relief")
+
+    ih.set_part_color(inv, doc, "TPU85A_SoftYellow", 242, 204, 36)
+    out = str(INV_OUT_DIR / "06C_TPU_Seesaw_Seal_Pad.ipt")
+    ih.save_and_close(doc, out)
+    return out
+
+
+def build_07_return_bellows_spring(inv) -> str:
+    """07_TPU_Return_Bellows_Spring (TPU 95A 2-convolution compliant return spring — replaces metal coil!)."""
+    doc = ih.new_part_doc(inv)
+    cd = doc.ComponentDefinition
+    tg = inv.TransientGeometry
+
+    ih.add_user_params(doc, {
+        "SPRING_BASE_OD": ("8.2 mm", ih.kMillimeterLengthUnits, "Fits inside Ø8.5 mm base pocket"),
+        "SPRING_ID":      ("6.0 mm", ih.kMillimeterLengthUnits, "Clears Ø5.5 mm upper locator boss"),
+    })
+
+    z0 = cfg.PURGE_SPRING_DECK_Z - 2.5 + 0.05  # 14.05 mm
+    z_top = cfg.SEESAW_ARM_BOT_Z - 0.05        # 24.95 mm
+    w = 0.85
+
+    pts = [
+        (3.0,  z0),
+        (4.1,  z0),
+        (4.1,  16.6),
+        (4.7,  17.9),
+        (3.85, 19.5),
+        (4.7,  21.1),
+        (4.1,  22.4),
+        (4.1,  z_top),
+        (3.0,  z_top),
+        (3.0,  22.4),
+        (4.7 - w, 21.1),
+        (3.85 - w, 19.5),
+        (4.7 - w, 17.9),
+        (3.0,  16.6),
+    ]
+    sk_rev = cd.Sketches.Add(cd.WorkPlanes.Item(2))  # XZ Plane (centered at local X=0; placed at X=731.0 in asm!)
+    sk_rev.Name = "Sketch_Bellows_Spring_Profile"
+    ih.sketch_closed_poly_xz(sk_rev, tg, pts)
+    ih.revolve_sketch_z(cd, sk_rev, tg, ih.kJoinOperation, "Revolve_TPU_Bellows_Spring")
+
+    ih.set_part_color(inv, doc, "TPU95A_SpringPurple", 209, 92, 230)
+    out = str(INV_OUT_DIR / "07_TPU_Return_Bellows_Spring.ipt")
+    ih.save_and_close(doc, out)
+    return out
+
+
 def build_all_ipts(inv) -> dict:
     os.makedirs(INV_OUT_DIR, exist_ok=True)
-    # Remove superseded Rev 1 flapper .ipt if present
     old_ipt = INV_OUT_DIR / "03_Purge_Flapper_Door.ipt"
     if old_ipt.exists():
         old_ipt.unlink()
@@ -714,6 +834,10 @@ def build_all_ipts(inv) -> dict:
         ("p04_lh",  lambda i: build_04_handle(i, "LH")),
         ("p04_rh",  lambda i: build_04_handle(i, "RH")),
         ("p05",     build_05_tube_end_cap),
+        ("p06a",    build_06a_pump_gasket),
+        ("p06b",    build_06b_seesaw_gasket),
+        ("p06c",    build_06c_seesaw_seal_pad),
+        ("p07",     build_07_return_bellows_spring),
     ]
     paths = {}
     for idx, (key, fn) in enumerate(builders, start=1):
